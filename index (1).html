@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>???</title><style>
+html,body{margin:0;height:100%;background:#1d2440;overflow:hidden}canvas{display:block;margin:auto;touch-action:manipulation;cursor:pointer}
+</style></head><body><canvas id="c" role="img" aria-label="Animación: un barquito de papel viaja a París y Nimes. Toca para avanzar."></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d'),W=400,H=720,INK='#2b2a3d',DUR=8;
+function fit(){const s=Math.min(innerWidth/W,innerHeight/H),d=devicePixelRatio||1;c.style.width=W*s+'px';c.style.height=H*s+'px';c.width=W*s*d;c.height=H*s*d;x.setTransform(s*d,0,0,s*d,0,0)}
+addEventListener('resize',fit);fit();
+let seed=1;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const cl=v=>Math.max(0,Math.min(1,v)),ease=v=>{v=cl(v);return v*v*(3-2*v)};
+function wash(px,py,r,col,a){seed=Math.floor(px*7+py*13+r)+5;x.save();x.fillStyle=col;x.globalAlpha=a/5;
+ for(let l=0;l<6;l++){x.beginPath();for(let i=0;i<=22;i++){const g=i/22*6.283,k=r*(.75+rnd()*.45);x.lineTo(px+Math.cos(g)*k,py+Math.sin(g)*k*.75)}x.fill()}x.restore()}
+/* trazo de tinta que se dibuja según p (0..1) */
+function ink(pts,p,w=1.8,col=INK){if(p<=0)return;let L=0,s=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);s.push(d);L+=d}
+ let r=L*cl(p);x.strokeStyle=col;x.lineWidth=w;x.lineCap=x.lineJoin='round';x.beginPath();x.moveTo(...pts[0]);
+ for(let i=1;i<pts.length&&r>0;i++){const k=Math.min(1,r/(s[i-1]||1)),a=pts[i-1],b=pts[i];x.lineTo(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k);r-=s[i-1]}x.stroke()}
+const arc=(cx,cy,rx,ry,a=0,b=6.283,n=24)=>Array.from({length:n+1},(_,i)=>{const g=a+(b-a)*i/n;return[cx+Math.cos(g)*rx,cy+Math.sin(g)*ry]});
+const box=(a,b,w,h)=>[[a,b],[a+w,b],[a+w,b+h],[a,b+h],[a,b]];
+function words(s,y,size,p,col=INK){x.save();x.globalAlpha=ease(p);x.fillStyle=col;x.textAlign='center';x.font=`italic ${size}px "Cormorant Garamond",Garamond,Georgia,serif`;x.fillText(s,200,y+(1-ease(p))*12);x.restore()}
+function water(t,y){for(let i=0;i<9;i++){const pts=[];for(let a=-20;a<=420;a+=20)pts.push([a,y+i*17+Math.sin(a/34+t*1.6+i)*3]);ink(pts,(t-i*.12)/1.5,1,'rgba(52,84,140,.55)')}}
+function boat(px,py,t){x.save();x.translate(px,py+Math.sin(t*2.4)*3);x.rotate(Math.sin(t*1.7)*.07);x.fillStyle='#fffdf6';
+ x.beginPath();x.moveTo(-34,0);x.lineTo(34,0);x.lineTo(20,18);x.lineTo(-20,18);x.fill();x.beginPath();x.moveTo(-16,0);x.lineTo(0,-30);x.lineTo(16,0);x.fill();
+ ink([[-34,0],[34,0],[20,18],[-20,18],[-34,0]],1);ink([[-16,0],[0,-30],[16,0]],1);ink([[0,-30],[0,0]],1,1);ink([[0,-30],[14,-25],[0,-21]],1,1.5,'#c3362b');x.restore()}
+/* la familia: dos grandes y dos peques */
+function family(px,py,p,t){[[0,1,'#c3362b'],[27,.66,'#e3a12f'],[50,.58,'#3c8a78'],[77,1.06,'#34548c']].forEach(([dx,s,col],i)=>{
+ x.save();x.translate(px+dx,py+(s<1?-Math.abs(Math.sin(t*3+i))*4:0));x.scale(s,s);x.globalAlpha=ease(p*1.6-i*.2);
+ wash(0,-28,17,col,.9);ink([[0,-44],[-13,-12],[13,-12],[0,-44]],p*1.5-i*.1);ink([[-5,-12],[-7,0]],p);ink([[5,-12],[7,0]],p);ink(arc(0,-52,8,8),p*1.3);x.restore()})}
+const heart=(px,py,p)=>ink(Array.from({length:30},(_,i)=>{const a=i/29*6.283;return[px+Math.sin(a)**3*9,py-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*.6]}),p,2,'#c3362b');
+
+const scenes=[
+/* misterio */ t=>{wash(200,250,150,'#34548c',.3);wash(280,190,60,'#e3a12f',.5);
+ words('???',270,110,t-.6,'#c3362b');words('un barquito sabe a dónde vamos',350,23,t-1.6);water(t,500);boat(-50+ease(t/DUR)*330,500,t);words('toca para seguirlo',690,17,t-3)},
+/* rive gauche */ t=>{wash(120,150,130,'#7a6aa8',.35);wash(300,230,120,'#e79a7a',.4);wash(70,430,80,'#3c8a78',.3);words('París',80,58,t-.2);words('rive gauche',108,22,t-1,'#c3362b');
+ const p=(d,l=2)=>(t-d)/l;
+ /* torre a lo lejos */ ink([[262,420],[284,360],[294,260],[298,190],[302,260],[312,360],[334,420]],p(.3,2.5));ink([[281,368],[298,348],[315,368]],p(1.5));ink([[288,320],[308,320]],p(1.8));ink([[298,190],[298,170]],p(2));
+ /* farol */ ink([[58,470],[58,265]],p(.6));ink([[46,265],[50,238],[66,238],[70,265],[46,265]],p(1.4));ink([[50,238],[58,226],[66,238]],p(1.8));wash(58,252,26,'#ffcf4d',.5+.25*Math.sin(t*3));
+ /* cajones de libros */ for(let i=0;i<3;i++){const a=88+i*52;ink(box(a,428,46,30),p(1+i*.3,1.2));ink([[a,428],[a+4,398],[a+50,398],[a+46,428]],p(1.6+i*.3,1));
+  for(let j=0;j<6;j++)ink([[a+7+j*6,428],[a+8+j*6+(j%3),411+(j*5+i*3)%9]],p(2.4+i*.3+j*.06,.4),3.5,['#c3362b','#34548c','#3c8a78'][(i+j)%3])}
+ ink([[0,470],[400,470]],p(.2,1.5),2.5);
+ /* hojas que vuelan */ for(let i=0;i<5;i++){const u=(t*.09+i*.21)%1,a=400*u,b=190+i*34+Math.sin(u*14+i)*22;x.save();x.translate(a,b);x.rotate(u*9);x.fillStyle='rgba(255,253,246,.95)';x.fillRect(-7,-9,14,18);ink(box(-7,-9,14,18),1,1);ink([[-4,-3],[4,-3]],1,.8);ink([[-4,2],[3,2]],1,.8);x.restore()}
+ family(130,540,p(2,1.5),t);water(t,575);boat(30+ease(t/DUR)*340,590,t);words('libros, faroles y un río que no tiene prisa',690,19,t-3.5)},
+/* nimes */ t=>{wash(200,260,170,'#e3a12f',.4);wash(310,150,55,'#c3362b',.5);wash(90,400,90,'#e79a7a',.4);words('Nimes',80,58,t-.2);words('donde un cocodrilo guiña el ojo',110,20,t-1,'#c3362b');const p=(d,l=2)=>(t-d)/l;
+ for(let r=0;r<2;r++)for(let i=0;i<5;i++){const a=22+i*38,b=300+r*66;ink([[a,b+52],[a,b+18],...arc(a+14,b+18,14,18,3.1416,6.283,12),[a+28,b+52]],p(.3+i*.2+r*.5,1))}
+ ink([[12,298],[216,298]],p(2));ink([[12,362],[216,362]],p(2.2));ink([[12,432],[216,432]],p(2.4));
+ /* templo */ ink([[240,330],[308,295],[376,330],[240,330]],p(1,1.5));for(let i=0;i<6;i++)ink([[248+i*24,338],[248+i*24,424]],p(1.8+i*.15,.8),3);ink(box(236,424,144,8),p(3,1));
+ /* palmera */ ink([[300,610],[306,555],[303,490]],p(2),4);[[262,492],[272,462],[305,450],[340,464],[350,496]].forEach(([a,b],i)=>ink([[303,490],[(303+a)/2,Math.min(b,490)-12],[a,b]],p(2.6+i*.15,.8),2.5,'#2f6b4f'));
+ /* cocodrilo */ wash(228,592,48,'#3c8a78',.8*ease(p(3)));
+ ink([[130,586],[176,578],[196,566],[214,574],[250,576],[300,590],[346,586],[368,570]],p(2.8,2),2.5);ink([[130,586],[140,600],[190,603],[250,606],[300,602],[346,596],[368,570]],p(3.2,2),2.5);
+ for(let i=0;i<7;i++)ink([[218+i*14,576+i*2],[224+i*14,567+i*2],[230+i*14,578+i*2]],p(4+i*.08,.4),1.5);[190,265].forEach(a=>ink([[a,603],[a-5,614],[a+5,614]],p(4,.5),2.5));ink([[134,592],[182,592]],p(4),1);
+ if(t>4.5){const blink=t%2.6<.3;ink(blink?[[192,572],[197,575],[202,572]]:arc(197,573,4,4),1,2);if(blink)heart(197,540,1)}
+ family(36,610,p(1.5,1.5),t);words('piedras muy viejas, veranos muy largos',690,19,t-3.5)},
+/* revelación */ t=>{wash(200,250,190,'#34548c',.25);wash(120,190,80,'#c3362b',.3);wash(285,330,90,'#e79a7a',.45);
+ words('¡Nos vamos',190,54,t-.3);words('a Francia!',250,54,t-.8,'#c3362b');words('los cuatro juntos',300,26,t-1.8);
+ for(let i=0;i<9;i++){const u=(t*.12+i/9)%1;heart(30+i*43+Math.sin(u*9+i)*12,440-u*110,.999)}
+ family(161,480,(t-1)/1.5,t);water(t,540);boat(200,545,t);words('toca para volver a empezar',690,17,t-4)}];
+
+let i=0,t0=null;
+c.addEventListener('click',()=>{i=(i+1)%scenes.length;t0=null});
+function paint(k,t){x.fillStyle='#f7f0e1';x.fillRect(0,0,W,H);x.save();x.globalAlpha=1;scenes[k](t);x.restore();
+ x.fillStyle=`rgba(247,240,225,${1-ease(t/.7)})`;x.fillRect(0,0,W,H)}
+function frame(n){if(t0===null)t0=n;let t=(n-t0)/1000;if(t>DUR+1&&i<scenes.length-1){i++;t0=n;t=0}paint(i,t);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>
